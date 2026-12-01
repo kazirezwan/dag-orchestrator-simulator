@@ -1,0 +1,20 @@
+{
+  "name": "Fan-out to a rate-limited, flaky API",
+  "interval_min": 360,
+  "start_min": 0,
+  "deploy_min": 720,
+  "horizon_min": 1440,
+  "catchup": true,
+  "max_active_runs": 3,
+  "pools": { "default": 6, "partner_api": 3 },
+  "tasks": [
+    { "id": "list_accounts", "duration_min": 3 },
+    { "id": "pull_account_0", "upstream": ["list_accounts"], "duration_min": 12, "fail_prob": 0.25, "retries": 3, "retry_delay_min": 4, "backoff": 2, "pool": "partner_api" },
+    { "id": "pull_account_1", "upstream": ["list_accounts"], "duration_min": 12, "fail_prob": 0.25, "retries": 3, "retry_delay_min": 4, "backoff": 2, "pool": "partner_api" },
+    { "id": "pull_account_2", "upstream": ["list_accounts"], "duration_min": 12, "fail_prob": 0.25, "retries": 3, "retry_delay_min": 4, "backoff": 2, "pool": "partner_api" },
+    { "id": "pull_account_3", "upstream": ["list_accounts"], "duration_min": 12, "fail_prob": 0.25, "retries": 3, "retry_delay_min": 4, "backoff": 2, "pool": "partner_api" },
+    { "id": "pull_account_4", "upstream": ["list_accounts"], "duration_min": 12, "fail_prob": 0.25, "retries": 3, "retry_delay_min": 4, "backoff": 2, "pool": "partner_api" },
+    { "id": "pull_account_5", "upstream": ["list_accounts"], "duration_min": 12, "fail_prob": 0.25, "retries": 3, "retry_delay_min": 4, "backoff": 2, "pool": "partner_api" },
+    { "id": "merge", "upstream": ["pull_account_0", "pull_account_1", "pull_account_2", "pull_account_3", "pull_account_4", "pull_account_5"], "duration_min": 6, "trigger_rule": "none_failed", "sla_min": 75 }
+  ]
+}

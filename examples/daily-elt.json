@@ -1,0 +1,20 @@
+{
+  "name": "Daily ELT with a 4-day backfill",
+  "interval_min": 1440,
+  "start_min": 0,
+  "deploy_min": 5760,
+  "horizon_min": 7200,
+  "catchup": true,
+  "max_active_runs": 2,
+  "pools": { "default": 3, "warehouse": 2 },
+  "tasks": [
+    { "id": "extract_orders", "duration_min": 25, "jitter": 0.3, "fail_prob": 0.15, "retries": 3, "retry_delay_min": 5, "backoff": 2 },
+    { "id": "extract_customers", "duration_min": 12, "jitter": 0.3, "fail_prob": 0.05, "retries": 2, "retry_delay_min": 5 },
+    { "id": "stage", "upstream": ["extract_orders", "extract_customers"], "duration_min": 15, "pool": "warehouse" },
+    { "id": "build_marts", "upstream": ["stage"], "duration_min": 40, "jitter": 0.25, "pool": "warehouse", "sla_min": 120 },
+    { "id": "dq_checks", "upstream": ["build_marts"], "duration_min": 8, "fail_prob": 0.05 },
+    { "id": "publish", "upstream": ["dq_checks"], "duration_min": 4, "sla_min": 150 },
+    { "id": "alert_on_failure", "upstream": ["publish"], "trigger_rule": "one_failed", "duration_min": 1 },
+    { "id": "cleanup_tmp", "upstream": ["publish"], "trigger_rule": "all_done", "duration_min": 2 }
+  ]
+}

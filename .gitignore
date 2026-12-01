@@ -1,0 +1,13 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+.ipynb_checkpoints/
+.pytest_cache/
+data/raw/
+*.joblib
+*.pt
+.DS_Store
+node_modules/
+_site/

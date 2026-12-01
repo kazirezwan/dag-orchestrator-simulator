@@ -1,0 +1,15 @@
+{
+  "name": "Hourly job under SLA pressure",
+  "interval_min": 60,
+  "start_min": 0,
+  "deploy_min": 60,
+  "horizon_min": 600,
+  "catchup": false,
+  "max_active_runs": 1,
+  "pools": { "default": 2 },
+  "tasks": [
+    { "id": "ingest", "duration_min": 20, "jitter": 0.4 },
+    { "id": "aggregate", "upstream": ["ingest"], "duration_min": 30, "jitter": 0.5, "sla_min": 55 },
+    { "id": "export", "upstream": ["aggregate"], "duration_min": 8, "sla_min": 65 }
+  ]
+}

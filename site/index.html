@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DAG orchestrator simulator — retries, backfills, pools, SLAs</title>
+<meta name="description" content="Simulate an Airflow-style orchestrator in the browser: DAG dependencies, retries with exponential backoff, pools, catchup/backfills, trigger rules and SLA misses.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Crect width=%2216%22 height=%2216%22 rx=%223%22 fill=%22%232f6fde%22/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+<style>
+.cols{display:grid;grid-template-columns:minmax(320px,1fr) 2fr;gap:14px}@media(max-width:900px){.cols{grid-template-columns:1fr}}
+#dag{min-height:340px}#gantt svg{width:100%;height:auto;display:block}
+.lg span{display:inline-flex;align-items:center;margin-right:14px;font-size:13px}.lg i{width:14px;height:10px;border-radius:2px;margin-right:5px;display:inline-block}
+.err{color:var(--bad);font-weight:600}
+</style>
+</head>
+<body>
+<header>
+  <h1>DAG orchestrator simulator</h1>
+  <p>What actually happens when a scheduled pipeline meets flaky sources, limited slots and a backlog? Edit the DAG, press run, and read the timeline.</p>
+</header>
+<main>
+  <div class="card row">
+    <label>Example <select id="example">
+      <option value="daily-elt.json">Daily ELT with a 4-day backfill</option>
+      <option value="flaky-api-fanout.json">Fan-out to a flaky, rate-limited API</option>
+      <option value="sla-pressure.json">Hourly job under SLA pressure</option>
+    </select></label>
+    <label>Seed <input id="seed" type="number" value="3" min="1" style="width:70px"></label>
+    <label><input id="catchup" type="checkbox"> catchup</label>
+    <label>max_active_runs <input id="mar" type="number" min="1" max="16" style="width:60px"></label>
+    <button class="primary" id="run">Run simulation</button>
+    <span id="status" class="small"></span>
+  </div>
+  <div class="grid" id="kpis"></div>
+  <div class="card"><h2>Timeline</h2>
+      <div class="lg"><span><i style="background:var(--s3)"></i>success</span><span><i style="background:var(--bad)"></i>failed attempt</span><span><i style="background:var(--line)"></i>waiting for a slot</span><span><i style="background:var(--s4)"></i>SLA missed</span><span><i style="background:var(--s8)"></i>skipped / upstream failed</span></div>
+      <div id="gantt"></div></div>
+  <div class="card"><h2>Runs</h2><table id="runs"></table></div>
+  <div class="card"><h2>DAG definition (JSON)</h2><textarea id="dag" spellcheck="false"></textarea>
+      <p class="small muted">Task fields: <code>upstream</code>, <code>duration_min</code>, <code>jitter</code>, <code>fail_prob</code>, <code>retries</code>, <code>retry_delay_min</code>, <code>backoff</code>, <code>max_retry_delay_min</code>, <code>pool</code>, <code>trigger_rule</code> (all_success, all_done, one_failed, none_failed), <code>sla_min</code>.</p></div>
+  <div class="card small">
+    <h2>Semantics</h2>
+    <ul>
+      <li>One run per schedule interval; the run for <code>[t, t+interval)</code> becomes eligible at <code>t+interval</code> (data must be complete first).</li>
+      <li><b>catchup</b> backfills every missed interval at deploy time; without it only the latest interval runs.</li>
+      <li><b>max_active_runs</b> limits concurrent runs; <b>pools</b> limit concurrent tasks per resource. Older runs are dispatched first.</li>
+      <li>Retries wait <code>retry_delay × backoff^(try−1)</code>, capped by <code>max_retry_delay_min</code>, with ±10% jitter.</li>
+      <li>An SLA miss is a task finishing more than <code>sla_min</code> after its run became eligible.</li>
+    </ul>
+    <p class="muted">The simulator core (<code>src/simulator.js</code>) is covered by unit tests for dependency order, pools, backfills, retries/backoff, trigger rules, SLAs and determinism.</p>
+  </div>
+</main>
+<footer>MIT · <a href="https://github.com/kazirezwan/dag-orchestrator-simulator">source on GitHub</a></footer>
+<script type="module" src="app.js"></script>
+</body>
+</html>
